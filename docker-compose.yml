@@ -26,6 +26,7 @@ services:
       AWS_ACCESS_KEY_ID: localstack
       AWS_SECRET_ACCESS_KEY: localstack
       AWS_DEFAULT_REGION: us-east-1
+      LAMBDA_REMOTE_DOCKER: false
     volumes:
       - $PWD/mock-servers/localstack/samples:/tmp/samples
       - $PWD/mock-servers/localstack/docker-entrypoint-initaws.d:/docker-entrypoint-initaws.d
