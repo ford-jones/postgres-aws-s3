@@ -103,6 +103,7 @@ psql> SELECT aws_commons.create_s3_uri(
 psql> \echo :s3_uri
 (test-bucket,animals.csv,us-east-1)
 
+-- Used to overide the credentials specified in docker-compose
 psql> SELECT aws_commons.create_aws_credentials(
    '<my_access_id>',
    '<my_secret_key>',
@@ -136,7 +137,7 @@ psql> select * from animals;
 ```
 
 You can also call the function as:
-```
+```postgresql
 psql> SELECT aws_s3.table_import_from_s3(
    'animals',
    '',
@@ -145,13 +146,16 @@ psql> SELECT aws_s3.table_import_from_s3(
       'test-bucket',
       'animals.csv',
       'us-east-1'
-   ),
+   )
+);
+```
+Add the following argument to overide the credentials:
+```postgresql
    aws_commons.create_aws_credentials(
       '<my_access_id>',
       '<my_secret_key>',
       '<session_token>'
    )
-);
 ```
 
 #### Using the function table_import_from_s3 with all the parameters
@@ -192,10 +196,7 @@ psql> SELECT aws_s3.table_import_from_s3(
     '(FORMAT CSV, DELIMITER '','', HEADER true)',
     'test-bucket',
     'animals.csv',
-    'us-east-1',
-    '<my_access_id>',
-    '<my_secret_key>',
-    '<session_token>'
+    'us-east-1'
 );
 
  table_import_from_s3
@@ -214,33 +215,20 @@ psql> select * from animals;
 (4 rows)
 ```
 
-If you use localstack, you can set `endpoint_url` to point to the localstack s3 endpoint:
-```
+If you use localstack, you can set `endpoint_url` to overide the localstack s3 endpoint set in docker-compose:
+```postgresql
 psql> SET aws_s3.endpoint_url TO 'http://localstack:4566'; 
 ```
 
-You can also set the AWS credentials:
-```
+Similarly, you can overide the AWS credentials:
+```postgresql
 psql> SET aws_s3.access_key_id TO 'dummy';
 psql> SET aws_s3.secret_key TO 'dummy';
 psql> SET aws_s3.session_token TO 'dummy';
 ```
-and then omit them from the function calls.
-
-For example:
-```
-psql> SELECT aws_s3.table_import_from_s3(
-    'animals',
-    '',
-    '(FORMAT CSV, DELIMITER '','', HEADER true)',
-    'test-bucket',
-    'animals.csv',
-    'us-east-1'
-);
-```
 
 You can pass them also as optional parameters. For example:
-```
+```postgresql
 psql> SELECT aws_s3.table_import_from_s3(
     'animals',
     '',
@@ -249,6 +237,9 @@ psql> SELECT aws_s3.table_import_from_s3(
     'animals.csv',
     'us-east-1',
     endpoint_url := 'http://localstack:4566'
+    my_access_id := 'dummy',
+    my_secret_key := 'dummy',
+    session_token := 'dummy'
 );
 ```
 
@@ -294,23 +285,27 @@ psql> SELECT * FROM aws_s3.query_export_to_s3(
       'test-bucket',
       'animals2.csv',
       'us-east-1'
-   ),
-   aws_commons.create_aws_credentials(
-      '<my_access_id>',
-      '<my_secret_key>',
-      '<session_token>'
-   ),
+   )
    options := 'FORMAT CSV, DELIMITER '','', HEADER true'
 );
 ```
-If you set the AWS credentials:
+Note that credentials provided in the docker-compose environment can be overidden by adding the following argument to `aws_s3.query_export_to_s3`:
+```postgresql
+psql> SELECT * FROM aws_s3.query_export_to_s3(
+   ...,
+   credentials := aws_commons.create_aws_credentials(
+      '<my_access_id>',
+      '<my_secret_key>',
+      '<session_token>'
+   )
+);
+```
+Similarly, they can be overidden using `SET`.
 ```
 psql> SET aws_s3.aws_s3.access_key_id TO 'dummy';
 psql> SET aws_s3.aws_s3.secret_key TO 'dummy';
 psql> SET aws_s3.session_token TO 'dummy';
 ```
-
-You can omit the credentials.
 
 ##### Example
 
@@ -359,7 +354,7 @@ psql> SELECT * FROM aws_s3.query_export_to_s3(
              5 |              1 |             47
 ```
 
-If you set the AWS credentials:
+If you set your own the AWS credentials:
 ```
 psql> SET aws_s3.aws_s3.access_key_id TO 'dummy';
 psql> SET aws_s3.aws_s3.secret_key TO 'dummy';
@@ -392,7 +387,7 @@ psql> CREATE EXTENSION plpython3u;
 psql> CREATE EXTENSION aws_s3;
 ```
 
-Set the endpoint url and the aws keys to use s3 (in localstack you can set the aws creds to any non-empty string):
+If you want to you can overide the environment variables set in docker-compose (Note: in localstack you can set the aws creds to any non-empty string):
 ```
 psql> SET aws_s3.endpoint_url TO 'http://localstack:4566';
 psql> SET aws_s3.aws_access_key_id TO 'dummy';
